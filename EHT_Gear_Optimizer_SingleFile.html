@@ -1,0 +1,365 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1"/>
+<title>EHT Gear Optimizer — Single‑File (iPhone)</title>
+<style>
+:root{
+  --bg:#0b0e12; --panel:#101418; --ink:#e9eef6; --muted:#9aa4af;
+  --line:#1c2630; --blue:#4db8ff; --frame:#2a3a4a; --frame2:#3b556b; --accent:#ffd166;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:-apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Inter, Arial, sans-serif}
+header.top{position:sticky;top:0;z-index:5;backdrop-filter:saturate(1.2) blur(6px);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);background:#0f1419ee}
+.title{font-size:18px;font-weight:800;letter-spacing:.3px}
+.subtitle{font-size:12px;color:var(--muted)}
+.tabs{display:flex;gap:8px}
+.tab{padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:#0e1318;cursor:pointer;user-select:none}
+.tab.active{background:#17202a;border-color:#2a3b4d}
+.container{padding:12px}
+.grid{display:grid;gap:12px}
+@media(min-width:920px){ .grid{grid-template-columns:1fr 1fr} }
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.card h2{margin:0 0 8px 0;font-size:16px;color:var(--accent)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
+label{font-size:12px;color:var(--muted)}
+select,input[type=number],input[type=text]{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #26313f;background:#0f141a;color:var(--ink);font-size:16px}
+input[type=file]{width:100%}
+button{padding:12px 14px;border-radius:12px;border:1px solid #2a3b4d;background:#17202a;color:var(--ink);cursor:pointer;font-size:16px}
+button.primary{background:#0f5cc0;border-color:#1b75d0}
+.helper{color:var(--muted);font-size:12px}
+.sticky-actions{position:sticky;bottom:0;z-index:4;background:linear-gradient(180deg,transparent, #0b0e12 30%);padding:10px 0}
+
+/* --- Infographic (EHT sheet style) --- */
+.sheet{background:#0a0f14;border:1px solid var(--line);border-radius:14px;overflow:hidden;max-width:1100px;margin:0 auto}
+.sheet .bar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(24,32,44,.9),rgba(10,15,20,.9))}
+.sheet .bar .name{font-weight:800;font-size:18px}
+.sheet .bar .dps{font-weight:700;font-size:16px;color:#ffe28a}
+.sheet .wrap{display:grid;gap:10px;padding:12px}
+@media(min-width:980px){ .sheet .wrap{grid-template-columns:420px 1fr} }
+
+/* left: hunter + gear ring */
+.canvas{
+  background:#0f141a;border:1px solid var(--line);border-radius:12px;padding:12px;
+  display:grid;grid-template-columns:96px 1fr 96px;grid-template-rows:auto 220px auto;gap:10px;align-items:center;justify-items:center;
+}
+.slot{width:72px;height:72px;border:2px solid var(--frame);border-radius:10px;background:#0c1217;display:flex;align-items:center;justify-content:center;
+  box-shadow:inset 0 0 0 2px #0b141d}
+.slot img{max-width:100%;max-height:100%;image-rendering:pixelated;border-radius:8px}
+.hunter{width:200px;height:200px;border:2px solid var(--frame2);border-radius:12px;background:#0b1218;display:flex;align-items:center;justify-content:center;
+  grid-column:2/3;grid-row:2/3;overflow:hidden}
+.hunter img{max-width:100%;max-height:100%;image-rendering:pixelated}
+
+/* right: stats panel */
+.stats{background:#0f141a;border:1px solid var(--line);border-radius:12px;padding:12px}
+.stats h3{margin:0 0 8px 0;color:var(--blue);font-size:16px}
+.line{color:var(--blue);padding:6px 8px;border:1px solid #1b2a3b;border-radius:8px;background:#0c131a;margin:6px 0;font-size:14px}
+.line .val{float:right;color:#fff}
+.badges{margin-top:6px}
+.badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#0e1a24;border:1px solid #1b2a3b;margin:3px 4px;font-size:12px}
+
+.hidden{display:none}
+hr{border:0;border-top:1px dashed var(--line);margin:10px 0}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div>
+    <div class="title">EHT Gear Optimizer</div>
+    <div class="subtitle">Builder → in‑game style infographic</div>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-tab="builder">Builder</div>
+    <div class="tab" data-tab="infographic">Infographic</div>
+  </div>
+</header>
+
+<!-- BUILDER -->
+<div id="builder" class="container">
+  <div class="card" id="hunterCard"></div>
+  <div class="grid" id="formGrid"></div>
+
+  <div class="sticky-actions">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;">
+      <button class="primary" id="buildBtn">Build Infographic</button>
+      <button id="resetBtn">Reset</button>
+      <div class="helper">Data saves locally on your phone.</div>
+    </div>
+  </div>
+</div>
+
+<!-- INFOGRAPHIC -->
+<div id="infographic" class="container hidden">
+  <div id="sheetOut"></div>
+  <div style="display:flex;justify-content:center;gap:10px;margin:14px 0;">
+    <button onclick="setTab('builder')">Back to Builder</button>
+    <button onclick="window.print()">Print / Save PDF</button>
+  </div>
+</div>
+
+<script>
+// ===== Config =====
+const BASE_ATK = 550;
+const BASE_DEF = 550;
+
+const PIECES = [
+  {key:'weapon', name:'Weapon'},
+  {key:'helmet', name:'Helmet'},
+  {key:'armor',  name:'Armor'},
+  {key:'gloves', name:'Gloves'},
+  {key:'boots',  name:'Boots'},
+];
+
+const STAT_POOL = [
+  {k:'atk', label:'ATK %', min:17, max:29},
+  {k:'atkspd', label:'Attack Speed %', min:9, max:16},
+  {k:'crit', label:'Crit Chance %', min:9, max:16},
+  {k:'critdmg', label:'Crit Damage %', min:25, max:45},
+  {k:'evade', label:'Evasion %', min:9, max:16},
+];
+
+// ===== State =====
+function loadState(){
+  try{ return JSON.parse(localStorage.getItem('eht_sheet_v2')||'{}'); }catch(e){ return {}; }
+}
+function saveState(s){ localStorage.setItem('eht_sheet_v2', JSON.stringify(s)); }
+function resetState(){ localStorage.removeItem('eht_sheet_v2'); location.reload(); }
+
+// ===== Builder =====
+function statOptions(sel){ return STAT_POOL.map(s=>`<option value="${s.k}" ${s.k===sel?'selected':''}>${s.label}</option>`).join(''); }
+
+function pieceCardHTML(piece, state){
+  const p = state[piece.key] || {};
+  const lines = p.lines || [{stat:'atk',val:''},{stat:'atkspd',val:''},{stat:'crit',val:''},{stat:'critdmg',val:''}];
+  return `
+  <div class="card" data-piece="${piece.key}">
+    <h2>${piece.name}</h2>
+    <div class="row">
+      <div>
+        <label>Sprite ${p.img?'(saved)':''}</label>
+        <input type="file" accept="image/*" data-role="image"/>
+        <div class="helper">PNG/JPG — a square looks best</div>
+      </div>
+      <div>
+        <label>Preset</label>
+        <select data-role="preset">
+          <option value="">— choose —</option>
+          <option value="max">Max rolls</option>
+          <option value="min">Min rolls</option>
+        </select>
+      </div>
+    </div>
+    ${lines.map((ln,i)=>`
+      <div class="row" data-line="${i}">
+        <div>
+          <label>Stat ${i+1}</label>
+          <select data-role="stat">${statOptions(ln.stat)}</select>
+        </div>
+        <div>
+          <label>Value (%)</label>
+          <input type="number" inputmode="numeric" min="0" step="1" data-role="value" value="${ln.val||''}" placeholder="e.g. 29"/>
+        </div>
+      </div>
+    `).join('')}
+  </div>`;
+}
+
+function renderBuilder(){
+  const state = loadState();
+  // Hunter
+  document.getElementById('hunterCard').innerHTML = `
+    <h2>Hunter</h2>
+    <div class="row">
+      <div>
+        <label>Name</label>
+        <input type="text" id="hunterName" value="${state.hunterName||'Inquisitor'}"/>
+      </div>
+      <div>
+        <label>Hunter Sprite (optional)</label>
+        <input type="file" id="hunterImg" accept="image/*"/>
+      </div>
+    </div>`;
+
+  const grid = document.getElementById('formGrid');
+  grid.innerHTML = PIECES.map(p=>pieceCardHTML(p, state)).join('');
+  bindBuilderEvents();
+}
+
+function bindBuilderEvents(){
+  const state = loadState();
+  // hunter
+  document.getElementById('hunterName').addEventListener('input', e=>{ state.hunterName = e.target.value; saveState(state); });
+  const himg = document.getElementById('hunterImg');
+  if(himg){
+    himg.addEventListener('change', ev=>{
+      const f = ev.target.files[0]; if(!f) return;
+      const r = new FileReader();
+      r.onload = e=>{ state.hunterImg = e.target.result; saveState(state); };
+      r.readAsDataURL(f);
+    });
+  }
+
+  // pieces
+  document.querySelectorAll('.card[data-piece]').forEach(card=>{
+    const key = card.dataset.piece;
+    if(!state[key]) state[key] = {lines:[]};
+
+    card.querySelector('[data-role="image"]').addEventListener('change', ev=>{
+      const f = ev.target.files[0]; if(!f) return;
+      const r = new FileReader();
+      r.onload = e=>{ state[key].img = e.target.result; saveState(state); };
+      r.readAsDataURL(f);
+    });
+
+    card.querySelector('[data-role="preset"]').addEventListener('change', ev=>{
+      const v = ev.target.value;
+      card.querySelectorAll('[data-role="stat"]').forEach((sel,i)=>{
+        const meta = STAT_POOL.find(x=>x.k===sel.value);
+        if(!meta) return;
+        const valInput = card.querySelector(`[data-line="${i}"] [data-role="value"]`);
+        if(v==='max') valInput.value = meta.max;
+        else if(v==='min') valInput.value = meta.min;
+      });
+      collectCard(card, state);
+    });
+
+    card.querySelectorAll('[data-role="stat"], [data-role="value"]').forEach(el=>{
+      el.addEventListener('input', ()=>collectCard(card, state));
+      el.addEventListener('change', ()=>collectCard(card, state));
+    });
+  });
+
+  document.getElementById('buildBtn').onclick = () => buildInfographic();
+  document.getElementById('resetBtn').onclick = () => resetState();
+}
+
+function collectCard(card, state){
+  const key = card.dataset.piece;
+  const lines = [];
+  card.querySelectorAll('[data-line]').forEach(row=>{
+    const stat = row.querySelector('[data-role="stat"]').value;
+    const val = row.querySelector('[data-role="value"]').value;
+    lines.push({stat, val});
+  });
+  if(!state[key]) state[key] = {};
+  state[key].lines = lines;
+  saveState(state);
+}
+
+// ===== Infographic =====
+function placeholderSVG(txt='EHT', w=64, h=64){
+  const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}'><rect width='${w}' height='${h}' rx='10' ry='10' fill='#15202b'/><text x='50%' y='55%' font-size='${Math.min(w,h)/3}' text-anchor='middle' fill='#4da3ff' font-family='-apple-system, Arial'>${txt}</text></svg>`;
+  return 'data:image/svg+xml;base64,'+btoa(svg);
+}
+
+function buildInfographic(){
+  const state = loadState();
+  const name = state.hunterName || 'Inquisitor';
+  // Totals
+  let totals = {atk:0, atkspd:0, crit:0, critdmg:0, evade:0};
+  PIECES.forEach(p=>{
+    const ps = state[p.key]||{};
+    (ps.lines||[]).forEach(ln=>{
+      const v = parseFloat(ln.val||'0')||0;
+      if(totals[ln.stat]!=null) totals[ln.stat]+=v;
+    });
+  });
+  // ATK/DEF
+  const atkTotal = Math.round(BASE_ATK * (1 + (totals.atk||0)/100));
+  const defTotal = Math.round(BASE_DEF); // extend later with DEF%
+  // DPS
+  const crit = Math.max(0, (totals.crit||0))/100;
+  const cdmg = Math.max(0, (totals.critdmg||0))/100;
+  const spd  = Math.max(0, (totals.atkspd||0))/100;
+  const dps = Math.round( atkTotal * (1 + crit*cdmg) * (1 + spd) );
+
+  function slotImg(key, label){
+    const p = state[key]||{};
+    return (p.img||placeholderSVG(label[0].toUpperCase()));
+  }
+
+  const canvasHTML = `
+    <div class="canvas">
+      <div class="slot"><img src="${slotImg('helmet','Helmet')}" alt="Helmet"/></div>
+      <div></div>
+      <div class="slot"><img src="${slotImg('armor','Armor')}" alt="Armor"/></div>
+
+      <div></div>
+      <div class="hunter"><img src="${state.hunterImg||placeholderSVG('H',200,200)}" alt="Hunter"/></div>
+      <div></div>
+
+      <div class="slot"><img src="${slotImg('gloves','Gloves')}" alt="Gloves"/></div>
+      <div></div>
+      <div class="slot"><img src="${slotImg('boots','Boots')}" alt="Boots"/></div>
+    </div>
+  `;
+
+  const statLine = (label,val,unit='')=>`<div class="line">${label}<span class="val">${val}${unit}</span></div>`;
+
+  const rightStats = `
+    <div class="stats">
+      <h3>Stats</h3>
+      ${statLine('ATK', atkTotal)}
+      ${statLine('DEF', defTotal)}
+      ${statLine('Crit Chance', (totals.crit||0).toFixed(0), '%')}
+      ${statLine('Crit Damage', (totals.critdmg||0).toFixed(0), '%')}
+      ${statLine('Attack Speed', (totals.atkspd||0).toFixed(0), '%')}
+      ${statLine('Evasion', (totals.evade||0).toFixed(0), '%')}
+      <div class="badges">
+        <span class="badge">ATK% ${(totals.atk||0).toFixed(0)}%</span>
+        <span class="badge">Weapon set: ${(state.weapon && state.weapon.setName)||'—'}</span>
+      </div>
+    </div>
+  `;
+
+  document.getElementById('sheetOut').innerHTML = `
+    <div class="sheet">
+      <div class="bar">
+        <div class="name">${name}</div>
+        <div class="dps">DPS ${dps.toLocaleString()}</div>
+      </div>
+      <div class="wrap">
+        <div>
+          ${canvasHTML}
+          <div class="card" style="margin-top:10px;display:grid;grid-template-columns:repeat(5,1fr);gap:8px;align-items:center;text-align:center">
+            <div style="grid-column:1/span 1;color:var(--blue);">Weapon</div>
+            <div class="slot" style="grid-column:2/span 1;margin:0 auto;"><img src="${slotImg('weapon','Weapon')}" alt="Weapon"/></div>
+            <div style="grid-column:3/span 3;text-align:left">
+              <span class="badge">ATK% ${(totals.atk||0).toFixed(0)}%</span>
+              <span class="badge">Crit ${(totals.crit||0).toFixed(0)}%</span>
+              <span class="badge">CDmg ${(totals.critdmg||0).toFixed(0)}%</span>
+              <span class="badge">ASpd ${(totals.atkspd||0).toFixed(0)}%</span>
+              <span class="badge">EVA ${(totals.evade||0).toFixed(0)}%</span>
+            </div>
+          </div>
+        </div>
+        ${rightStats}
+      </div>
+    </div>
+  `;
+
+  setTab('infographic');
+}
+
+// ===== Tabs =====
+function setTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.tab===name));
+  document.getElementById('builder').classList.toggle('hidden', name!=='builder');
+  document.getElementById('infographic').classList.toggle('hidden', name!=='infographic');
+}
+
+// ===== Init =====
+document.addEventListener('DOMContentLoaded', ()=>{
+  document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click', ()=>setTab(t.dataset.tab)));
+  renderBuilder();
+  document.getElementById('buildBtn').addEventListener('click', buildInfographic);
+  document.getElementById('resetBtn').addEventListener('click', resetState);
+});
+</script>
+
+</body>
+</html>
